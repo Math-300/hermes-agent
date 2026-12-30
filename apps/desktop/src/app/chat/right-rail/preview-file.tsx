@@ -68,7 +68,7 @@ import { $focusedStoredSessionId } from '@/store/session-focus'
 import { notifyWorkspaceChanged } from '@/store/workspace-events'
 
 import { EditorSelectionToChat } from './editor-selection-to-chat'
-import { resolveBinaryPreviewDataUrl, useLocalFileAutoRefresh } from './preview-file-watch'
+import { previewFileIsWatched, resolveBinaryPreviewDataUrl, useLocalFileAutoRefresh } from './preview-file-watch'
 import { type LineSelection, useLineSelection } from './preview-line-selection'
 import { MarkdownSpan } from './preview-math'
 import { usePreviewSelectAll } from './preview-select-all'
@@ -1394,6 +1394,9 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
     setSelfReload(n => n + 1)
   }
 
+  // A restored draft can be older than the file just loaded, and no `conflict` says so.
+  const diskMatches = () => !conflict && baselineRef.current === state.text && previewFileIsWatched(sessionId)
+
   const cancelEdit = () => {
     setSaveError(null)
     setConflict(false)
@@ -1514,7 +1517,7 @@ export function LocalFilePreview({ autoReloadKey = 0, initialSource = false, onC
             {t.preview.saveFailed(saveError)}
           </div>
         )}
-        <EditorSelectionToChat conflict={conflict} dirty={dirty} filePath={filePath} tabId={tabId}>
+        <EditorSelectionToChat dirty={dirty} diskMatches={diskMatches} filePath={filePath} tabId={tabId}>
           <CodeEditor
             filePath={filePath}
             initialValue={draftRef.current}
